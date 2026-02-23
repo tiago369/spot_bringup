@@ -9,12 +9,12 @@ def generate_launch_description():
         output = 'screen',
         parameters = [{
             'input_topics': [
-                '/spot/depth/frontleft/points',
-                '/spot/depth/frontright/points',
-                '/spot/depth/left/points',
-                '/spot/depth/right/points',
-                '/spot/depth/back/points',
-                '/spot/depth/hand/points'
+                '/depth_registered/back/points',
+                '/depth_registered/frontleft/points',
+                '/depth_registered/frontright/points',
+                '/depth_registered/hand/points',
+                '/depth_registered/left/points',
+                '/depth_registered/right/points'
             ],
             'output_frame': 'body',
             'aproximate_sync': True,
@@ -44,7 +44,7 @@ def generate_launch_description():
         output = 'screen',
         arguments = ['draco'],
         remmappings = [
-            ('in', '/spot/depth/hand/points'),
+            ('in', '/depth_registered/hand/points'),
             ('out/draco', '/spot/pointcloud/hand/compressed')
         ]
     )
