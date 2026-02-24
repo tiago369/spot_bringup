@@ -3,27 +3,25 @@ from launch_ros.actions import Node
 
 def generate_launch_description():
     pcl_merger_node = Node(
-        package = 'pcl_ros',
-        executable = 'pointcloud_concatenate_data_synchronizer',
-        name = 'pointcloud_concatenate_data_synchronizer',
-        output = 'screen',
-        parameters = [{
+        package='spot_bringup',
+        executable='pointcloud_merger_node',
+        name='pointcloud_merger',
+        output='screen',
+        parameters=[{
+            # Adicione ou remova tópicos conforme necessário
             'input_topics': [
-                '/depth_registered/back/points',
-                '/depth_registered/frontleft/points',
-                '/depth_registered/frontright/points',
-                '/depth_registered/hand/points',
-                '/depth_registered/left/points',
-                '/depth_registered/right/points'
+            '/depth_registered/back/points',
+            '/depth_registered/frontleft/points',
+            '/depth_registered/frontright/points',
+            '/depth_registered/hand/points',
+            '/depth_registered/left/points',
+            '/depth_registered/right/points',
             ],
             'output_frame': 'body',
-            'aproximate_sync': True,
-            'queue_size': 10,
+            'output_topic': '/spot/pointcloud/merged',
+            'approx_sync_slop_sec': 0.05,
         }],
-        remappings = [
-            ('output', '/spot/pointcloud/merged')
-        ]
-    )
+        )
 
     pcl_merged_encoder_node = Node(
         package = 'point_cloud_transport',
@@ -31,7 +29,7 @@ def generate_launch_description():
         name = 'republish_spot_merged_encoder',
         output = 'screen',
         arguments = ['draco'],
-        remmappings = [
+        remappings = [
             ('in', '/spot/pointcloud/merged'),
             ('out/draco', '/spot/pointcloud/merged/compressed')
         ]
@@ -43,7 +41,7 @@ def generate_launch_description():
         name = 'republish_spot_encoder',
         output = 'screen',
         arguments = ['draco'],
-        remmappings = [
+        remappings = [
             ('in', '/depth_registered/hand/points'),
             ('out/draco', '/spot/pointcloud/hand/compressed')
         ]
