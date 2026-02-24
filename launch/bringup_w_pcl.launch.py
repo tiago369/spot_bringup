@@ -1,9 +1,11 @@
 import os
 from ament_index_python.packages import get_package_share_directory
-from launch import LaunchDescription, PythonLaunchDescriptionSource
-from launch.actions import IncludeLaunchDescription
+from launch import LaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument
 from ament_index_python.packages import get_package_share_directory
-
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration
 
 def generate_launch_description():
     spot_driver_dir = get_package_share_directory('spot_driver')

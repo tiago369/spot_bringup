@@ -1,7 +1,5 @@
-# This is an example configuration file for Spot. It is not used!
-
 /**:
-  ros_parameters:
+  ros__parameters:
     # Spot Login Information
     username: "user"
     password: "7imkn5gffaz9"
