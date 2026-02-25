@@ -17,7 +17,7 @@ using PointCloud2 = sensor_msgs::msg::PointCloud2;
 
 // Cache de mensagens por tópico — guarda as últimas N mensagens
 // para encontrar o melhor par de timestamps (approximate sync manual)
-static constexpr size_t CACHE_SIZE = 5;
+static constexpr size_t CACHE_SIZE = 10;
 
 class PointCloudMerger : public rclcpp::Node
 {
@@ -32,7 +32,7 @@ public:
     this->declare_parameter<std::string>("output_topic", "/points_merged");
     this->declare_parameter<std::string>("output_frame", "base_link");
     // Janela máxima de diferença de tempo entre as nuvens (approximate sync)
-    this->declare_parameter<double>("approx_sync_slop_sec", 0.05);
+    this->declare_parameter<double>("approx_sync_slop_sec", 0.7);
 
     input_topics_ = this->get_parameter("input_topics").as_string_array();
     output_frame_ = this->get_parameter("output_frame").as_string();
@@ -88,13 +88,14 @@ private:
   // Se todas estiverem dentro do slop, publica.
   void try_sync_and_publish()
   {
-    // Pivot = timestamp mais recente entre os fronts dos caches
-    rclcpp::Time pivot{0, 0, RCL_ROS_TIME};
+    // Pivot = timestamp mais ANTIGO entre as mensagens mais recentes de cada cache.
+    // Isso minimiza o diff máximo, igual à estratégia do message_filters::ApproximateTime.
+    rclcpp::Time pivot{std::numeric_limits<int32_t>::max(), 0, RCL_ROS_TIME};
     for (const auto & topic : input_topics_) {
       const auto & q = cache_[topic];
       if (q.empty()) return;                 // algum tópico ainda não chegou
       rclcpp::Time t(q.back()->header.stamp);
-      if (t > pivot) pivot = t;
+      if (t < pivot) pivot = t;
     }
 
     // Para cada tópico, pega a mensagem com timestamp mais próximo do pivot
@@ -113,10 +114,10 @@ private:
         }
       }
 
-      // Rejeita se fora do slop
+      // Rejeita se fora do slop — loga qual tópico está atrasando
       if (best_diff > slop_) {
         RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 2000,
-          "[%s] melhor candidato fora do slop (%.3f s > %.3f s)",
+          "[approx_sync] rejeitado: [%s] diff=%.3f s > slop=%.3f s",
           topic.c_str(), best_diff.seconds(), slop_.seconds());
         return;
       }
@@ -148,9 +149,21 @@ private:
     out.header.frame_id = output_frame_;
     publisher_->publish(out);
 
-    // Limpa os caches para evitar re-publicar o mesmo conjunto
+    RCLCPP_DEBUG(this->get_logger(),
+      "Publicado: %zu pontos | stamp=%.3f",
+      merged.size(), pivot.seconds());
+
+    // Remove do cache apenas as mensagens mais antigas que as escolhidas,
+    // mantendo as mais recentes para o próximo ciclo de sync
     for (const auto & topic : input_topics_) {
-      cache_[topic].clear();
+      auto & q = cache_[topic];
+      const rclcpp::Time chosen_stamp(chosen[topic]->header.stamp);
+      // Remove todas as mensagens com timestamp <= ao escolhido
+      while (!q.empty() &&
+             rclcpp::Time(q.front()->header.stamp) <= chosen_stamp)
+      {
+        q.pop_front();
+      }
     }
   }
 
