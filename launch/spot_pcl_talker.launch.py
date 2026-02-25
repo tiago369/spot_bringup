@@ -19,7 +19,8 @@ def generate_launch_description():
             ],
             'output_frame': 'body',
             'output_topic': '/spot/pointcloud/merged',
-            'approx_sync_slop_sec': 0.7,
+            'publish_rate': 6.0,
+            'max_age_sec': 1.0,
         }],
         )
 
