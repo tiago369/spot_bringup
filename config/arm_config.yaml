@@ -1,0 +1,6 @@
+/**:
+  ros__parameters:
+    # Spot Login Information
+    username: "user"
+    password: "7imkn5gffaz9"
+    hostname: "192.168.50.3"

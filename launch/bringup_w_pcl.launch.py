@@ -19,6 +19,12 @@ def generate_launch_description():
         description='Whether to launch the point cloud merger and encoder nodes'
     )
 
+    launch_arm_arg = DeclareLaunchArgument(
+        'launch_arm',
+        default_value='True',
+        description='Whether to launch the point cloud merger and encoder nodes'
+    )
+
     launch_arguments = {
         'config_file': config_file_path,
         'launch_image_publishers': 'True',
@@ -40,8 +46,17 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration('launch_talker'))
     )
 
+    arm_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(spot_bringup_dir, 'launch', 'spot_arm.launch.py')
+            ),
+        condition=IfCondition(LaunchConfiguration('launch_arm'))
+    )
+
     return LaunchDescription([
         launch_talker_arg,
+        launch_arm_arg,
         spot_launch,
-        talker_launch
+        talker_launch,
+        arm_launch
     ])
