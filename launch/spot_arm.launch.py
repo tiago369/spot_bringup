@@ -12,25 +12,11 @@ def generate_launch_description():
 
     config_file_path = os.path.join(spot_bringup_dir, 'config', 'arm_config.yaml')
 
-    launch_moveit_arg = DeclareLaunchArgument(
-        'launch_moveit',
-        default_value='true',
-        description='Launch MoveIt2 for arm control'
-    )
-
     ros2_control_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(spot_ros2_control_dir, 'launch', 'spot_ros2_control.launch.py')
         ),
         launch_arguments={'config_file': config_file_path}.items()
-    )
-
-    moveit_launch = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(spot_ros2_control_dir, 'launch', 'spot_moveit.launch.py')
-        ),
-        launch_arguments={'config_file': config_file_path}.items(),
-        condition=IfCondition(LaunchConfiguration('launch_moveit'))
     )
 
     return LaunchDescription([
