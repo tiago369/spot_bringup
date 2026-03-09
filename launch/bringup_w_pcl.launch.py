@@ -22,7 +22,7 @@ def generate_launch_description():
     launch_arm_arg = DeclareLaunchArgument(
         'launch_arm',
         default_value='True',
-        description='Whether to launch the point cloud merger and encoder nodes'
+        description='Call spot_ros2_control to execute arm'
     )
 
     launch_arguments = {

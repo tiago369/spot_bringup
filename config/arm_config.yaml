@@ -4,3 +4,4 @@
     username: "user"
     password: "7imkn5gffaz9"
     hostname: "192.168.50.3"
+    has_arm: true
