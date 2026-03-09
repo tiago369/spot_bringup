@@ -20,7 +20,5 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
-        launch_moveit_arg,
-        ros2_control_launch,
-        moveit_launch,
+        ros2_control_launch
     ])
