@@ -54,8 +54,10 @@ public:
     timer_cb_group_ = this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
 
     // ── Subscribers ───────────────────────────────────────────────────────────
+    const rclcpp::Time start_time = this->now();
     for (const auto & topic : input_topics_) {
       latest_[topic] = nullptr;
+      last_ok_time_[topic] = start_time;
       subscribers_.push_back(
         this->create_subscription<PointCloud2>(
           topic,
@@ -99,8 +101,20 @@ private:
       const auto & msg = local_latest[topic];
 
       if (!msg) {
-        RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
-          "Aguardando primeira mensagem de: %s", topic.c_str());
+        // A source missing briefly at startup is normal; a source missing
+        // for a long time silently degrades /scan (and everything
+        // downstream, e.g. AMCL) with no visible signal, which cost a lot
+        // of debugging time to notice. Escalate once it's clearly not a
+        // startup race.
+        double missing_for = (now - last_ok_time_[topic]).seconds();
+        if (missing_for > 30.0) {
+          RCLCPP_ERROR_THROTTLE(this->get_logger(), *this->get_clock(), 10000,
+            "Sem mensagens de [%s] há %.0fs — publicando em modo degradado sem essa fonte",
+            topic.c_str(), missing_for);
+        } else {
+          RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
+            "Aguardando primeira mensagem de: %s", topic.c_str());
+        }
         skipped++;
         continue;
       }
@@ -135,6 +149,8 @@ private:
       voxel_filter.setLeafSize(voxel_size_, voxel_size_, voxel_size_);
       voxel_filter.filter(tmp_filtered);
 
+      last_ok_time_[topic] = now;
+
       // 4. Concatena a nuvem já leve e filtrada
       merged += tmp_filtered;
     }
@@ -166,6 +182,7 @@ private:
   rclcpp::Publisher<PointCloud2>::SharedPtr                         publisher_;
   std::vector<rclcpp::Subscription<PointCloud2>::SharedPtr>         subscribers_;
   std::map<std::string, PointCloud2::SharedPtr>                     latest_;
+  std::map<std::string, rclcpp::Time>                               last_ok_time_;
   std::mutex                                                         mutex_;
   rclcpp::TimerBase::SharedPtr                                       timer_;
   rclcpp::CallbackGroup::SharedPtr                                   timer_cb_group_;
