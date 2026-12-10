@@ -29,7 +29,13 @@ def generate_launch_description():
         executable = 'republish',
         name = 'republish_spot_merged_encoder',
         output = 'screen',
-        arguments = ['draco'],
+        # point_cloud_transport's republish (Humble) reads the transports
+        # from parameters, not positional args: with arguments=['draco']
+        # out_transport stays empty and it republishes raw on /out.
+        parameters = [{
+            'in_transport': 'raw',
+            'out_transport': 'draco',
+        }],
         remappings = [
             ('in', '/spot/pointcloud/merged'),
             ('out/draco', '/spot/pointcloud/merged/compressed')
@@ -41,7 +47,13 @@ def generate_launch_description():
         executable = 'republish',
         name = 'republish_spot_encoder',
         output = 'screen',
-        arguments = ['draco'],
+        # point_cloud_transport's republish (Humble) reads the transports
+        # from parameters, not positional args: with arguments=['draco']
+        # out_transport stays empty and it republishes raw on /out.
+        parameters = [{
+            'in_transport': 'raw',
+            'out_transport': 'draco',
+        }],
         remappings = [
             ('in', '/depth_registered/hand/points'),
             ('out/draco', '/spot/pointcloud/hand/compressed')
