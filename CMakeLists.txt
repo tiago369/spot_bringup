@@ -40,6 +40,10 @@ install(TARGETS pointcloud_merger_node
   DESTINATION lib/${PROJECT_NAME}
 )
 
+install(PROGRAMS scripts/cmd_vel_relay.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 install(DIRECTORY config launch
   DESTINATION share/${PROJECT_NAME})
 
